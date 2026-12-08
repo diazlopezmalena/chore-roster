@@ -9,7 +9,8 @@ export function InviteButton({ token }: { token: string }) {
   const [copied, setCopied] = useState(false);
 
   async function handleClick() {
-    const url = `${window.location.origin}/invite/${token}`;
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    const url = `${window.location.origin}${basePath}/invite/${token}`;
 
     try {
       await navigator.clipboard.writeText(url);
