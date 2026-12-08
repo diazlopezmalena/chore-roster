@@ -39,7 +39,13 @@ async function getOrderedResidentsWithRoomOrder(
   const { data, error } = await supabase
     .from("residents")
     .select("id, name, created_at, rooms!inner(id, house_id, created_at)")
-    .eq("rooms.house_id", houseId);
+    .eq("rooms.house_id", houseId)
+    .overrideTypes<{
+      id: string;
+      name: string;
+      created_at: string;
+      rooms: { id: string; created_at: string } | null;
+    }[], { merge: false }>();
 
   if (error) {
     console.error("Failed to load ordered residents:", error.message);
@@ -84,14 +90,15 @@ async function getOrderedResidentsForTaskWithRoomOrder(
   const { data, error } = await supabase
     .from("task_participants")
     .select("residents(id, name, created_at, rooms(id, created_at))")
-    .eq("task_id", taskId);
+    .eq("task_id", taskId)
+    .overrideTypes<{ residents: RawParticipantResident | null }[], { merge: false }>();
 
   if (error) {
     console.error("Failed to load task participants:", error.message);
   }
 
   const rows = (data ?? [])
-    .map((row) => row.residents as RawParticipantResident | null)
+    .map((row) => row.residents)
     .filter((resident): resident is RawParticipantResident => resident !== null);
 
   const residents = rows.map((resident) => ({
@@ -134,7 +141,8 @@ export async function getOrderedResidentsForTasks(
   const { data, error } = await supabase
     .from("task_participants")
     .select("task_id, residents(id, name, created_at, rooms(id, created_at))")
-    .in("task_id", taskIds);
+    .in("task_id", taskIds)
+    .overrideTypes<{ task_id: string; residents: RawParticipantResident | null }[], { merge: false }>();
 
   if (error) {
     console.error("Failed to load task participants:", error.message);
@@ -142,7 +150,7 @@ export async function getOrderedResidentsForTasks(
 
   const byTask: Record<string, ResidentWithRoomOrder[]> = {};
   for (const row of data ?? []) {
-    const resident = row.residents as RawParticipantResident | null;
+    const resident = row.residents;
     if (!resident) continue;
 
     const entry: ResidentWithRoomOrder = {
@@ -187,8 +195,8 @@ export function resolveRotation(
   const resolvedIndex = currentIndex >= 0 ? currentIndex : 0;
 
   return {
-    current: residents[resolvedIndex],
-    next: residents[(resolvedIndex + 1) % residents.length],
+    current: residents[resolvedIndex] ?? null,
+    next: residents[(resolvedIndex + 1) % residents.length] ?? null,
   };
 }
 
@@ -212,7 +220,7 @@ function findResidentAfter(
     return resident.id > after.id;
   };
 
-  return residents.find(isAfter) ?? residents[0];
+  return residents.find(isAfter) ?? residents[0] ?? null;
 }
 
 /** Identifies a removed resident's former place in the room-grouped order, for repair. */
@@ -299,7 +307,8 @@ export async function ensureTaskRotationInitialized(
   taskId: string,
   residents: RotationResident[],
 ) {
-  if (residents.length === 0) return;
+  const [firstResident] = residents;
+  if (!firstResident) return;
 
   const { data: existing } = await supabase
     .from("task_rotation_state")
@@ -311,7 +320,7 @@ export async function ensureTaskRotationInitialized(
 
   await supabase
     .from("task_rotation_state")
-    .insert({ task_id: taskId, current_resident_id: residents[0].id });
+    .insert({ task_id: taskId, current_resident_id: firstResident.id });
 }
 
 /**
@@ -436,6 +445,7 @@ export async function validateAndAdvanceHouseRotation(
         : 0;
       const newIndex = (Math.max(baselineIndex, 0) + daysPassed) % residents.length;
       const newCurrent = residents[newIndex];
+      if (!newCurrent) return;
 
       await supabase
         .from("task_rotation_state")

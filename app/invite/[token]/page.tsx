@@ -15,7 +15,10 @@ export default async function InvitePage({ params }: InvitePageProps) {
     .from("residents")
     .select("id, name, rooms(id, name, residents(id, name))")
     .eq("invite_token", token)
-    .maybeSingle();
+    .maybeSingle()
+    .overrideTypes<{
+      rooms: { residents: { id: string; name: string }[] } | null;
+    }, { merge: false }>();
 
   if (error) {
     console.error("Failed to load invite:", error.message);

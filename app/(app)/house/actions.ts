@@ -27,7 +27,7 @@ function requiredName(formData: FormData) {
  * (e.g. network) becomes a generic message. Nothing fails silently.
  */
 async function runMutation(
-  mutate: () => Promise<{ error: { message: string } | null }>,
+  mutate: () => PromiseLike<{ error: { message: string } | null }>,
 ): Promise<ActionState> {
   try {
     const { error } = await mutate();
@@ -218,7 +218,8 @@ export async function deleteResident(
       .from("residents")
       .select("created_at, rooms!inner(id, house_id, created_at)")
       .eq("id", residentId)
-      .maybeSingle();
+      .maybeSingle()
+      .overrideTypes<{ created_at: string; rooms: { id: string; house_id: string; created_at: string } | null }, { merge: false }>();
 
     const { error } = await supabase.from("residents").delete().eq("id", residentId);
     if (error) return { error: error.message };
@@ -376,7 +377,8 @@ export async function updateTaskParticipation(
       .from("residents")
       .select("created_at, rooms(id, created_at)")
       .eq("id", residentId)
-      .maybeSingle();
+      .maybeSingle()
+      .overrideTypes<{ created_at: string; rooms: { id: string; created_at: string } | null }, { merge: false }>();
     if (!resident || !resident.rooms) return { error: "Resident not found." };
 
     const removedPosition: RemovedResidentPosition = {

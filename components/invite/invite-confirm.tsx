@@ -17,8 +17,8 @@ export function InviteConfirm({ residents }: InviteConfirmProps) {
     router.push("/");
   }
 
-  if (residents.length === 1) {
-    const resident = residents[0];
+  const [resident] = residents;
+  if (residents.length === 1 && resident) {
 
     return (
       <div className="flex flex-col items-center gap-6">

@@ -4,7 +4,7 @@ export interface TaskEmojiOption {
 }
 
 /** Predefined, selectable icons for tasks — shown in the create/edit pickers. */
-export const TASK_EMOJI_OPTIONS: TaskEmojiOption[] = [
+export const TASK_EMOJI_OPTIONS: [TaskEmojiOption, ...TaskEmojiOption[]] = [
   { emoji: "🗑", label: "Trash" },
   { emoji: "♻️", label: "Recycling" },
   { emoji: "🚽", label: "Bathroom" },
