@@ -1,4 +1,5 @@
-import { Info, Palette, Users } from "lucide-react";
+import { RosterLoadError } from "@/components/roster-load-error";
+import { Palette } from "lucide-react";
 
 import { Separator } from "@/components/ui/separator";
 import { AppearanceToggle } from "@/components/appearance-toggle";
@@ -10,7 +11,11 @@ import { getOrderedResidents } from "@/lib/rotation";
 export default async function SettingsPage() {
   const supabase = await createClient();
 
-  const { data: house } = await supabase.from("houses").select("id").limit(1).maybeSingle();
+  const { data: house, error } = await supabase.from("houses").select("id").limit(1).maybeSingle();
+  if (error) {
+    console.error("Failed to load house:", error.message);
+    return <RosterLoadError />;
+  }
   const residents = house ? await getOrderedResidents(supabase, house.id) : [];
 
   return (
@@ -35,23 +40,6 @@ export default async function SettingsPage() {
           </>
         )}
 
-        <Separator />
-        <div className="flex items-center justify-between px-4 py-4">
-          <span className="flex items-center gap-3 text-sm font-medium">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            Members
-          </span>
-          <span className="text-sm text-muted-foreground">Coming soon</span>
-        </div>
-
-        <Separator />
-        <div className="flex items-center justify-between px-4 py-4">
-          <span className="flex items-center gap-3 text-sm font-medium">
-            <Info className="h-4 w-4 text-muted-foreground" />
-            About
-          </span>
-          <span className="text-sm text-muted-foreground">Coming soon</span>
-        </div>
       </div>
     </div>
   );

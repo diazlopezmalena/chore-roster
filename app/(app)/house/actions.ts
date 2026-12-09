@@ -17,6 +17,13 @@ import {
 import { DEFAULT_TASK_EMOJI } from "@/lib/task-emoji";
 import type { ActionState } from "@/lib/types";
 
+function revalidateRosterPages() {
+  revalidatePath("/");
+  revalidatePath("/house");
+  revalidatePath("/chores");
+  revalidatePath("/settings");
+}
+
 function requiredName(formData: FormData) {
   return String(formData.get("name") ?? "").trim();
 }
@@ -36,8 +43,7 @@ async function runMutation(
     return { error: "Something went wrong. Please try again." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/house");
+  revalidateRosterPages();
   return { error: null };
 }
 
@@ -135,8 +141,7 @@ export async function deleteRoom(
     return { error: "Something went wrong. Please try again." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/house");
+  revalidateRosterPages();
   return { error: null };
 }
 
@@ -187,8 +192,7 @@ export async function createResident(
     return { error: "Something went wrong. Please try again." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/house");
+  revalidateRosterPages();
   return { error: null };
 }
 
@@ -236,8 +240,7 @@ export async function deleteResident(
     return { error: "Something went wrong. Please try again." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/house");
+  revalidateRosterPages();
   return { error: null };
 }
 
@@ -287,8 +290,7 @@ export async function createTask(
     return { error: "Something went wrong. Please try again." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/house");
+  revalidateRosterPages();
   return { error: null };
 }
 
@@ -423,8 +425,7 @@ export async function updateTaskParticipation(
     return { error: "Something went wrong. Please try again." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/house");
+  revalidateRosterPages();
   return { error: null };
 }
 
@@ -441,8 +442,7 @@ export async function validateHouseRotation(houseId: string): Promise<{ advanced
   const advanced = await validateAndAdvanceHouseRotation(supabase, houseId);
 
   if (advanced) {
-    revalidatePath("/");
-    revalidatePath("/house");
+    revalidateRosterPages();
   }
 
   return { advanced };

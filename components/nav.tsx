@@ -1,13 +1,30 @@
 "use client";
 
-import Link from "next/link";
+import { Settings } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 import { NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+}
+
+export function NavPendingIndicator() {
+  const { pending } = useLinkStatus();
+
+  if (!pending) return null;
+
+  return (
+    <span role="status">
+      <span className="sr-only">Opening page</span>
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary motion-safe:animate-pulse"
+      />
+    </span>
+  );
 }
 
 /** Simple horizontal nav shown in the header on desktop, hidden on mobile. */
@@ -20,14 +37,16 @@ export function TopNav() {
         <Link
           key={item.href}
           href={item.href}
+          aria-current={isActive(pathname, item.href) ? "page" : undefined}
           className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            "relative rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
             isActive(pathname, item.href)
               ? "bg-accent text-primary"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
           {item.label}
+          <NavPendingIndicator />
         </Link>
       ))}
     </nav>
@@ -48,7 +67,8 @@ export function BottomNav() {
           <Link
             key={item.href}
             href={item.href}
-            className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium"
+            aria-current={active ? "page" : undefined}
+            className="relative flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium"
           >
             <span
               className={cn(
@@ -61,9 +81,29 @@ export function BottomNav() {
             <span className={active ? "text-primary" : "text-muted-foreground"}>
               {item.label}
             </span>
+            <NavPendingIndicator />
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+export function SettingsNavLink() {
+  const active = usePathname() === "/settings";
+
+  return (
+    <Link
+      href="/settings"
+      aria-label="Settings"
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex h-10 w-10 items-center justify-center rounded-md",
+        active ? "bg-accent text-primary" : "text-muted-foreground hover:bg-accent",
+      )}
+    >
+      <Settings className="h-5 w-5" aria-hidden="true" />
+      <NavPendingIndicator />
+    </Link>
   );
 }

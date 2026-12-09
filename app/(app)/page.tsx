@@ -1,21 +1,14 @@
+import { RosterLoadError } from "@/components/roster-load-error";
 import { Home as HomeIcon, ListChecks, Users } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
-import { TaskDutyCard } from "@/components/task-duty-card";
+import { TodayRoster } from "@/components/today-roster";
 import { RotationSessionGate } from "@/components/house/rotation-session-gate";
 import { createClient } from "@/lib/supabase/server";
 import { getOrderedResidents, getOrderedResidentsForTasks, getTaskRotationPointers, resolveRotation } from "@/lib/rotation";
 
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 5) return "Good night";
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 function getDateLabel(): string {
-  return new Date().toLocaleDateString("en-US", {
+  return new Date().toLocaleDateString("en-AU", {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -33,6 +26,7 @@ export default async function HomePage() {
 
   if (error) {
     console.error("Failed to load house:", error.message);
+    return <RosterLoadError />;
   }
 
   if (!house) {
@@ -71,6 +65,7 @@ export default async function HomePage() {
 
   if (tasksError) {
     console.error("Failed to load tasks:", tasksError.message);
+    return <RosterLoadError title="Couldn’t load your chores" />;
   }
 
   const tasks = tasksData ?? [];
@@ -82,48 +77,38 @@ export default async function HomePage() {
         <EmptyState
           icon={ListChecks}
           title="No active tasks"
-          description="Add or enable a task in House to start a rotation."
-          action={{ label: "Add a task", href: "/house" }}
+          description="Add or enable a chore to start the roster."
+          action={{ label: "Go to Chores", href: "/chores" }}
         />
       </>
     );
   }
 
-  const residentsByTask = await getOrderedResidentsForTasks(
-    supabase,
-    tasks.map((task) => task.id),
-  );
-  const pointers = await getTaskRotationPointers(
-    supabase,
-    tasks.map((task) => task.id),
-  );
+  const taskIds = tasks.map((task) => task.id);
+  const [residentsByTask, pointers] = await Promise.all([
+    getOrderedResidentsForTasks(supabase, taskIds),
+    getTaskRotationPointers(supabase, taskIds),
+  ]);
 
-  const taskRotations = tasks.map((task) => {
+  const chores = tasks.map((task) => {
     const taskResidents = residentsByTask[task.id] ?? [];
-    const { current } = resolveRotation(taskResidents, pointers[task.id] ?? null);
-    return { task, current };
+    const { current, next } = resolveRotation(taskResidents, pointers[task.id] ?? null);
+    return {
+      ...task,
+      currentResidentId: current?.id ?? null,
+      currentResidentName: current?.name ?? null,
+      nextResidentName: next?.name ?? null,
+    };
   });
 
   return (
     <div className="flex flex-col gap-6">
       <RotationSessionGate houseId={house.id} />
-
       <div>
-        <p className="text-sm text-muted-foreground">{getDateLabel()}</p>
-        <h1 className="text-2xl font-semibold tracking-tight">{getGreeting()}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Today’s chores</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{getDateLabel()}</p>
       </div>
-
-      <div className="flex flex-col gap-3">
-        {taskRotations.map(({ task, current }) => (
-          <TaskDutyCard
-            key={task.id}
-            emoji={task.emoji}
-            name={task.name}
-            currentResidentId={current?.id ?? null}
-            currentResidentName={current?.name ?? null}
-          />
-        ))}
-      </div>
+      <TodayRoster chores={chores} residents={residents.map(({ id, name }) => ({ id, name }))} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Settings, Users } from "lucide-react";
+import { CalendarDays, Home, ListChecks } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -8,6 +8,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "House & Tasks", href: "/house", icon: Users },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Today", href: "/", icon: CalendarDays },
+  { label: "Chores", href: "/chores", icon: ListChecks },
+  { label: "House", href: "/house", icon: Home },
 ];

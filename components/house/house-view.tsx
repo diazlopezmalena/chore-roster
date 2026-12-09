@@ -6,11 +6,7 @@ import { Loader2 } from "lucide-react";
 import { InlineEdit } from "@/components/house/inline-edit";
 import { CreateHouseForm } from "@/components/house/create-house-form";
 import { RoomsSection } from "@/components/house/rooms-section";
-import { TasksSection } from "@/components/house/tasks-section";
-import { RotationSessionGate } from "@/components/house/rotation-session-gate";
 import { useToast } from "@/components/toast-provider";
-import type { RotationResident } from "@/lib/rotation";
-import type { RoundEntry } from "@/lib/task-round";
 import type { House, Task } from "@/lib/types";
 
 import { createHouse, updateHouse } from "@/app/(app)/house/actions";
@@ -18,21 +14,13 @@ import { createHouse, updateHouse } from "@/app/(app)/house/actions";
 interface HouseViewProps {
   house: House | null;
   tasks: Task[];
-  houseResidents: RotationResident[];
   participationByResident: Record<string, string[]>;
-  currentByTaskId: Record<string, RotationResident | null>;
-  nextByTaskId: Record<string, RotationResident | null>;
-  roundByTaskId: Record<string, RoundEntry[]>;
 }
 
 export function HouseView({
   house: initialHouse,
   tasks,
-  houseResidents,
   participationByResident,
-  currentByTaskId,
-  nextByTaskId,
-  roundByTaskId,
 }: HouseViewProps) {
   const [house, setHouse] = useState(initialHouse);
   const { showToast } = useToast();
@@ -84,7 +72,6 @@ export function HouseView({
 
   return (
     <div className="flex flex-col gap-8">
-      {!isPending && <RotationSessionGate houseId={house.id} />}
 
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -112,14 +99,6 @@ export function HouseView({
         participationByResident={participationByResident}
       />
 
-      <TasksSection
-        houseId={house.id}
-        tasks={tasks}
-        residents={houseResidents}
-        currentByTaskId={currentByTaskId}
-        nextByTaskId={nextByTaskId}
-        roundByTaskId={roundByTaskId}
-      />
     </div>
   );
 }

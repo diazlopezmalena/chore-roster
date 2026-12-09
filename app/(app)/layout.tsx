@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Home } from "lucide-react";
 
-import { TopNav, BottomNav } from "@/components/nav";
+import { BottomNav, NavPendingIndicator, SettingsNavLink, TopNav } from "@/components/nav";
 
 export default function AppLayout({
   children,
@@ -10,11 +10,15 @@ export default function AppLayout({
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
+          <Link href="/" className="relative flex items-center gap-2 font-semibold">
             <Home className="h-4 w-4 text-primary" />
             Chore Roster
+            <NavPendingIndicator />
           </Link>
-          <TopNav />
+          <div className="flex items-center gap-2">
+            <TopNav />
+            <SettingsNavLink />
+          </div>
         </div>
       </header>
 
