@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -12,10 +12,17 @@ import type { RotationResident } from "@/lib/rotation";
 interface AddTaskFormProps {
   residents: RotationResident[];
   onAdd: (formData: FormData) => void;
+  onCancel: () => void;
 }
 
-export function AddTaskForm({ residents, onAdd }: AddTaskFormProps) {
+export function AddTaskForm({ residents, onAdd, onCancel }: AddTaskFormProps) {
   const [resetKey, setResetKey] = useState(0);
+
+  const nameInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    nameInput.current?.focus({ preventScroll: true });
+  }, [resetKey]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,37 +35,58 @@ export function AddTaskForm({ residents, onAdd }: AddTaskFormProps) {
   }
 
   return (
-    <form key={resetKey} onSubmit={handleSubmit} className="flex flex-wrap items-start gap-2">
-      <EmojiPicker name="emoji" defaultValue={DEFAULT_TASK_EMOJI} />
+    <form key={resetKey} onSubmit={handleSubmit} className="space-y-5">
+      <div className="space-y-2">
+        <label htmlFor="new-task-name" className="block text-sm font-semibold">
+          Task name
+        </label>
+        <Input
+          ref={nameInput}
+          id="new-task-name"
+          name="name"
+          placeholder="e.g. Take the bins out"
+          autoComplete="off"
+          required
+        />
+      </div>
 
-      <Input
-        name="name"
-        placeholder="New task name"
-        required
-        aria-label="New task name"
-        className="min-w-[10rem] flex-1"
-      />
+      <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-sm font-semibold">Task icon</legend>
+          <EmojiPicker name="emoji" defaultValue={DEFAULT_TASK_EMOJI} />
+        </fieldset>
 
-      {residents.length > 0 && (
-        <select
-          name="startingResidentId"
-          defaultValue=""
-          aria-label="Starting resident"
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-        >
-          <option value="">Starts with: first in order</option>
-          {residents.map((resident) => (
-            <option key={resident.id} value={resident.id}>
-              Starts with: {resident.name}
-            </option>
-          ))}
-        </select>
-      )}
+        {residents.length > 0 && (
+          <div className="space-y-2">
+            <label htmlFor="new-task-starter" className="block text-sm font-semibold">
+              Who starts?
+            </label>
+            <select
+              id="new-task-starter"
+              name="startingResidentId"
+              defaultValue=""
+              aria-describedby="new-task-starter-help"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">First in the roster</option>
+              {residents.map((resident) => (
+                <option key={resident.id} value={resident.id}>{resident.name}</option>
+              ))}
+            </select>
+            <p id="new-task-starter-help" className="text-xs text-muted-foreground">
+              Choose who takes the first turn for this task.
+            </p>
+          </div>
+        )}
+      </div>
 
-      <Button type="submit" variant="outline">
-        <Plus className="h-4 w-4" />
-        Add task
-      </Button>
+      <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit">
+          <Plus className="h-4 w-4" />
+          Create task
+        </Button>
+      </div>
     </form>
   );
 }

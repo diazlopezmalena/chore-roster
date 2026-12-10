@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ListChecks, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ListChecks, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { TaskCard } from "@/components/house/task-card";
@@ -36,6 +36,7 @@ export function TasksSection({
   const [tasks, setTasks] = useState(initialTasks);
   const [addOpen, setAddOpen] = useState(false);
   const [lastAddedTaskId, setLastAddedTaskId] = useState<string | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -47,6 +48,11 @@ export function TasksSection({
     scrollElementIntoView(`task-${lastAddedTaskId}`);
     setLastAddedTaskId(null);
   }, [lastAddedTaskId]);
+
+  function closeAddTask() {
+    setAddOpen(false);
+    addButton.current?.focus({ preventScroll: true });
+  }
 
   function handleAddTask(formData: FormData) {
     const name = String(formData.get("name") ?? "").trim();
@@ -96,29 +102,37 @@ export function TasksSection({
         <h2 className="text-xl font-bold tracking-tight">
           Tasks <span className="text-muted-foreground">({tasks.length})</span>
         </h2>
-        <Button type="button" size="sm" onClick={() => setAddOpen((value) => !value)}>
+        <Button
+          ref={addButton}
+          type="button"
+          size="sm"
+          aria-expanded={addOpen}
+          aria-controls="add-task-panel"
+          onClick={() => setAddOpen((value) => !value)}
+        >
           <Plus className="h-4 w-4" />
           Add task
         </Button>
       </div>
 
       {addOpen && (
-        <div className="flex flex-col gap-2 rounded-lg border bg-background p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted-foreground">New task</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              aria-label="Close"
-              onClick={() => setAddOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+        <section
+          id="add-task-panel"
+          aria-labelledby="add-task-title"
+          className="space-y-5 rounded-xl border border-primary/25 bg-background p-4 shadow-sm sm:p-5"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+              event.preventDefault();
+              closeAddTask();
+            }
+          }}
+        >
+          <div className="space-y-1">
+            <h3 id="add-task-title" className="font-semibold">New recurring task</h3>
+            <p className="text-sm text-muted-foreground">Add a chore to your house roster.</p>
           </div>
-          <AddTaskForm residents={residents} onAdd={handleAddTask} />
-        </div>
+          <AddTaskForm residents={residents} onAdd={handleAddTask} onCancel={closeAddTask} />
+        </section>
       )}
 
       {tasks.length === 0 ? (
